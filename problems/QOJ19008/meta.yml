@@ -1,0 +1,36 @@
+id: QOJ19008
+slug: QOJ19008
+title: 神话子序列
+source:
+  contest: 2026年上海市大学生程序设计竞赛
+  origin_platform: QOJ
+links:
+  - platform: QOJ
+    url: https://qoj.ac/contest/3944/problem/19008
+    is_primary: true
+recommenders:
+  - handle: InterRiver
+    comment: 思路很典很简单——但你能在赛场上一下子写对吗？
+    date: '2026-07-27'
+    strength: 4
+tags:
+  topic:
+    - DP
+  reason:
+    - 经典套路
+thinking_ratio:
+  - evaluator: InterRiver
+    value: 3
+    date: '2026-07-27'
+difficulty:
+  - evaluator: InterRiver
+    scale: medal
+    value: silver_lower
+    date: '2026-07-27'
+status:
+  availability: ok
+  last_checked: '2026-07-27'
+meta:
+  created: '2026-07-27'
+  updated: '2026-07-27'
+  added_by: InterRiver
