@@ -6,6 +6,7 @@
 
 DP 转移式子显然。因为合法的前缀和为 $1 \sim 8$，我们将下标平移到 $0$ 处。DP 结束得到最优字符串之后在原字符串中遍历一遍找到该子序列即可。
 
+```cpp
 #include<bits/stdc++.h>
 using namespace std;
 #define endl '\n'
@@ -60,3 +61,4 @@ int main() {
     while(T--) solve();
     return 0;
 }
+```
