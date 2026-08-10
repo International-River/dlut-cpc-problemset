@@ -10,8 +10,8 @@ links:
     is_primary: true
 recommenders:
   - handle: InterRiver
-    comment: 思路很典很简单——但你能在赛场上一下子写对吗？
-    date: '2026-07-27'
+    comment: 思路很典很简单——但你能在赛场上一下子写对吗？（UPD：原来我在场上的代码可以被 Hack，难绷）
+    date: '2026-08-10'
     strength: 4
 tags:
   topic:
@@ -32,5 +32,5 @@ status:
   last_checked: '2026-07-27'
 meta:
   created: '2026-07-27'
-  updated: '2026-07-27'
+  updated: '2026-08-10'
   added_by: InterRiver
