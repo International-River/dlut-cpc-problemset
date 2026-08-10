@@ -43,6 +43,7 @@ const textarea = (id, label, opts = {}) => ({
   attributes: {
     label,
     ...(opts.placeholder ? { placeholder: opts.placeholder } : {}),
+    ...(opts.description ? { description: opts.description } : {}),
     ...(opts.render ? { render: opts.render } : {}),
   },
   ...(opts.required ? { validations: { required: true } } : {}),
@@ -88,7 +89,10 @@ const recommendForm = {
     checkboxes('topic', '主题标签（选填，可多选）', topicNames),
     checkboxes('reason', '推荐理由标签（选填，可多选）', reasonNames),
     md('题面按「原文 / 中文翻译」区分：中文原创题（CSP/NOI/洛谷原创等）中文题面就是**原文**，请填在下面的“题面原文”里。'),
-    textarea('statement_original', '题面原文（选填，可含 $LaTeX$）', { render: 'markdown' }),
+    textarea('statement_original', '题面原文（选填，可含 $LaTeX$）', {
+      render: 'markdown',
+      description: '请整篇粘贴完整原文；样例等代码块用 ``` 围栏包裹（提交后在 issue 里以代码块预览属正常现象，不影响入库）。',
+    }),
     dropdown('statement_original_lang', '题面原文语言（选填，默认按中文处理；CF/AtCoder 等外文题请选 en）', [
       'zh 中文',
       'en 英文',
@@ -96,9 +100,15 @@ const recommendForm = {
     ]),
     input('statement_original_lang_other', '题面原文语言·其他（选填，如 ja）'),
     input('statement_original_url', '题面原文来源链接（选填）'),
-    textarea('statement_zh', '中文翻译题面（选填，仅当原文不是中文时才需要）', { render: 'markdown' }),
+    textarea('statement_zh', '中文翻译题面（选填，仅当原文不是中文时才需要）', {
+      render: 'markdown',
+      description: '同样请用 ``` 围栏包裹样例等代码块。',
+    }),
     input('statement_zh_url', '中文翻译来源链接（选填）'),
-    textarea('solution', '题解（选填，可含 $LaTeX$；作者默认为你）', { render: 'markdown' }),
+    textarea('solution', '题解（选填，可含 $LaTeX$；作者默认为你）', {
+      render: 'markdown',
+      description: '代码请用 ```cpp …``` 围栏包裹，未包裹的代码会以纯文本入库。',
+    }),
     checkboxes('must_do', '必做徽章（选填）', ['为这道题盖“必做”徽章（仅核心/受信任成员有效）']),
   ],
 };
@@ -123,7 +133,10 @@ const appendForm = {
     input('cf_value', 'CF 难度分（选填，800–3500）'),
     dropdown('medal_value', '奖牌档（选填）', medalOptions),
     dropdown('thinking_ratio', '思维比例（选填，0 … 10）', range(0, 10)),
-    textarea('solution', '题解（选填，填了即新增/覆盖你署名的那份题解）', { render: 'markdown' }),
+    textarea('solution', '题解（选填，填了即新增/覆盖你署名的那份题解）', {
+      render: 'markdown',
+      description: '代码请用 ```cpp …``` 围栏包裹，未包裹的代码会以纯文本入库。',
+    }),
     checkboxes('must_do', '必做徽章（选填）', ['为这道题盖“必做”徽章（仅核心/受信任成员有效）']),
     checkboxes('must_do_remove', '撤销必做徽章（选填）', ['撤销我之前为这道题盖的“必做”徽章']),
   ],

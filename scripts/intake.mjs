@@ -84,15 +84,22 @@ function checkedList(v) {
     .map((x) => x.trim())
     .filter((x) => x && !EMPTY.has(x));
 }
-// 剥掉 render 文本域外层的代码围栏（```lang … ```）。
-// 表单里题面/题解字段用了 render，GitHub 会把正文包进围栏，github-issue-parser
-// 捕获时连同围栏一起返回；这里去掉首尾同长度的围栏，拿回纯正文。
-// 用捕获组保证首尾反引号数量一致，兼容正文自身含 ``` 时 GitHub 用更长围栏的情形。
+// 剥掉 render 文本域外层的代码围栏。
+// 表单里题面/题解字段用了 render，GitHub 会把正文包进 ```markdown … ``` 围栏
+// （正文自身含 ``` 时，GitHub 会用更长的反引号包外层）。github-issue-parser
+// 捕获时连同围栏一起返回，这里剥掉这层包裹拿回纯正文。
+// 只认「首行 ```markdown / ``` + 末行反引号围栏」的组合；闭合围栏允许比开头长
+// （Markdown 规范语义，兼容正文内嵌 ``` 导致外层升级的情况）；其余情况原样
+// 返回，绝不误伤正文。
 function unfence(v) {
   if (v == null) return v;
-  const s = String(v).replace(/\r\n/g, '\n').trim();
-  const m = s.match(/^(`{3,})[^\n]*\n([\s\S]*?)\n?\1\s*$/);
-  return m ? m[2] : v;
+  const s = String(v).replace(/\r\n/g, '\n');
+  const lines = s.split('\n');
+  const open = lines[0].match(/^\s*(`{3,})\s*(markdown)?\s*$/);
+  if (!open) return v; // 首行不是 render 包裹围栏 → 原样返回
+  const close = lines[lines.length - 1].match(/^\s*(`{3,})\s*$/);
+  if (!close || close[1].length < open[1].length) return v; // 末行无围栏/更短 → 原样返回
+  return lines.slice(1, -1).join('\n');
 }
 // 供 render 文本域使用：先剥围栏再做空值归一。
 const mdField = (v) => str(unfence(v));
@@ -203,6 +210,23 @@ function ensurePerson(handle) {
   notes.push(`新 handle \`${handle}\` 已自动登记为 guest`);
 }
 
+// render 文本域归一 + 围栏配对自检：
+// 正文里 ``` 行数为奇数（围栏可能不配对，常见于漏写闭合）或疑似残留 render
+// 外层围栏时，往 notes 记一条告警，让 PR 审核人人工核对，而不是静默入库坏内容。
+function mdFieldChecked(label, v) {
+  const out = mdField(v);
+  if (out != null) {
+    if (/^`{3,}markdown\s*$/.test(out)) {
+      notes.push(`⚠️ 「${label}」疑似未剥净 render 外层围栏，请人工核对入库内容`);
+    }
+    const fenceLines = (out.match(/^`{3,}/gm) ?? []).length;
+    if (fenceLines % 2 === 1) {
+      notes.push(`⚠️ 「${label}」正文含 ${fenceLines} 个代码围栏行（奇数，可能不配对），请人工核对入库内容`);
+    }
+  }
+  return out;
+}
+
 // 统一用 js-yaml 默认风格（确定性规则：能裸写就裸写，仅会被误解析的值加单引号）。
 // forceQuotes 在本 js-yaml 版本会给数字/布尔加 !!int/!!bool 标签，故不用。
 const dumpYaml = (obj) => yaml.dump(obj, { lineWidth: -1, noRefs: true });
@@ -222,6 +246,8 @@ const writeFileSafe = (abs, content) => {
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, content, 'utf8');
 };
+// 保证落盘文件以换行结尾，但内容本身以换行收尾（如正文以代码围栏结束）时不再追加。
+const withTrailingNL = (s) => (s.endsWith('\n') ? s : s + '\n');
 
 let outBranch = `intake/issue-${NUMBER || 'x'}`;
 let outTitle = '';
@@ -283,10 +309,10 @@ function doProblem() {
   // 题面 / 题解文件。题面按「原文 / 中文翻译」区分，原文列在前。
   const statements = [];
   const solutions = [];
-  const orig = mdField(form.statement_original);
+  const orig = mdFieldChecked('题面原文', form.statement_original);
   if (orig) {
     const lang = origLang();
-    writeFileSafe(path.join(PROBLEMS, id, `statements/original.${lang}.md`), orig + '\n');
+    writeFileSafe(path.join(PROBLEMS, id, `statements/original.${lang}.md`), withTrailingNL(orig));
     statements.push({
       file: `statements/original.${lang}.md`,
       kind: 'original',
@@ -294,9 +320,9 @@ function doProblem() {
       ...(str(form.statement_original_url) ? { source_url: str(form.statement_original_url) } : {}),
     });
   }
-  const zh = mdField(form.statement_zh);
+  const zh = mdFieldChecked('中文翻译题面', form.statement_zh);
   if (zh) {
-    writeFileSafe(path.join(PROBLEMS, id, 'statements/translation.zh.md'), zh + '\n');
+    writeFileSafe(path.join(PROBLEMS, id, 'statements/translation.zh.md'), withTrailingNL(zh));
     statements.push({
       file: 'statements/translation.zh.md',
       kind: 'translation',
@@ -306,9 +332,9 @@ function doProblem() {
   }
   if (statements.length) meta.statements = statements;
 
-  const sol = mdField(form.solution);
+  const sol = mdFieldChecked('题解', form.solution);
   if (sol) {
-    writeFileSafe(path.join(PROBLEMS, id, `solutions/${handle}.md`), sol + '\n');
+    writeFileSafe(path.join(PROBLEMS, id, `solutions/${handle}.md`), withTrailingNL(sol));
     solutions.push({ file: `solutions/${handle}.md`, author: handle, kind: 'community', lang: 'zh', date: TODAY });
   }
   if (solutions.length) meta.solutions = solutions;
@@ -380,10 +406,10 @@ function doAppend() {
     mark('思维比例', upsert(meta.thinking_ratio, (t) => t?.evaluator === handle, entry));
   }
 
-  const sol = mdField(form.solution);
+  const sol = mdFieldChecked('题解', form.solution);
   if (sol) {
     const file = `solutions/${handle}.md`;
-    writeFileSafe(path.join(dir, file), sol + '\n');
+    writeFileSafe(path.join(dir, file), withTrailingNL(sol));
     meta.solutions ??= [];
     const entry = { file, author: handle, kind: 'community', lang: 'zh', date: TODAY };
     mark('题解', upsert(meta.solutions, (s) => s?.file === file, entry));

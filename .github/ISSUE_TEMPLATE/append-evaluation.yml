@@ -86,6 +86,7 @@ body:
     id: solution
     attributes:
       label: 题解（选填，填了即新增/覆盖你署名的那份题解）
+      description: 代码请用 ```cpp …``` 围栏包裹，未包裹的代码会以纯文本入库。
       render: markdown
   - type: checkboxes
     id: must_do

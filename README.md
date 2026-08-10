@@ -42,6 +42,9 @@ npm run build        # 产出静态站到 web/dist（部署到 GitHub Pages）
 题目详情页（多平台链接、多人推荐语、双标尺难度、思维比例、多版本题面/题解，题面题解默认折叠、点选才展开），
 题面题解用 `react-markdown + remark-math + rehype-katex` 渲染（支持 `$...$` / `$$...$$` 数学公式）。
 
+> **渲染已知局限**：洛谷特有的 `::`/`:::` 容器语法（如 `::cute-table{tuack}`）前端暂不识别，
+> 标记行会作为普通文本原样显示，其下的表格/正文照常渲染；题面数据保留洛谷原样、不改写。
+
 ## Issue 投稿 → PR（M4）
 
 不熟悉 Git 的成员也能投稿：在 GitHub 仓库的 **Issues → New issue** 里选择一种表单填写即可。
@@ -53,6 +56,14 @@ npm run build        # 产出静态站到 web/dist（部署到 GitHub Pages）
 流程：投稿人提交 Issue → 核心成员审阅后打上 `approved-intake` 标签 →
 `intake.yml` 工作流自动解析表单、生成/补丁文件、开 PR 回链 Issue →
 `validate.yml` 跑 M2 校验 → 核心成员 review 合并。投稿人 handle 不在名册时自动登记为 `guest`。
+
+#### 投稿内容的 Markdown 说明
+
+- **题面 / 题解字段带 `render: markdown`**：提交后在 Issue 预览里整个字段显示成一个大代码块，
+  这是 GitHub 表单的正常现象；入库时 `intake.mjs` 会自动剥掉外层围栏，正文不受影响。
+- **代码请用语言围栏包裹**（如 `` ```cpp … ``` ``）：不包裹的代码会以纯文本入库，前端不会渲染成代码块。
+- **入库自检告警**：若正文里代码围栏行数为奇数（`` ``` `` 不配对），`intake.mjs` 会在生成的
+  PR 描述里附加 `⚠️` 告警，提醒审核人人工核对——正常投稿不会触发。
 
 ```bash
 npm run gen:forms    # 白名单（tags.yml / difficulty-map.yml）变动后重跑，同步表单选项
